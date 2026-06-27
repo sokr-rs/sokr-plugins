@@ -66,6 +66,10 @@ See `docs/specs/phase-2-completion-model.md` (to be written before 2.7).
 **GPU CI**: Benchmarks (2.13–2.14) may skip in CI if no GPU available.
 Local validation required before merge.
 
+**Pipeline caching deferred**: VkPipelineCache optimization (reuse on SPIR-V hash, cache hit/miss
+benchmark) deferred to Phase 2.1 (stretch goal). Phase 2 critical path focuses on proving async
+completion model works correctly; caching is performance polish, not correctness blocker.
+
 ## Backlog
 
 - Propose an additive `context: *mut c_void` vtable field to sokr core so the
