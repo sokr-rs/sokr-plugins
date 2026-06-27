@@ -33,13 +33,46 @@
 - **CI**: `sokr-cpu` tests re-enabled (no longer `--exclude`d) and clippy now
   lints `--all-targets`.
 
+## Active Sprint — Phase 2: First Real GPU Substrate (SPIR-V + Vulkan)
+
+> Target release: `sokr-spirv` v0.1.0 + `sokr-vulkan` v0.1.0 (minor version bump from v0.2.0)
+> Goal: Prove SOKR runs real GPU workloads. Async completion model. Multi-device support.
+
+| Task | Content | DoD | Depends | Status |
+|------|---------|-----|---------|--------|
+| 2.1 | Scaffold `sokr-spirv`: crate, Cargo.toml, lib.rs stubs | `cargo build -p sokr-spirv` passes, no warnings | — | cc:TODO |
+| 2.2 | Implement SPIR-V magic number validation | Accept `0x07230203`, reject invalid; unit tests for valid/invalid cases | 2.1 | cc:TODO |
+| 2.3 | Implement SPIR-V validation via `spirv-val` | Valid shader passes, invalid shader returns `InvalidIR`; unit tests | 2.1, 2.2 | cc:TODO |
+| 2.4 | Implement SPIR-V reflection (LocalSize, descriptors, entry points) | Extract metadata from valid SPIR-V; unit test matches known shader | 2.2, 2.3 | cc:TODO |
+| 2.5 | Integration test: sokr-spirv with sokr core | `SokrCapabilityFn` → `Ok`, `ir_format == "sokr-spirv"` (repr 0x53505256); register/deregister cycle works | 2.2, 2.3, 2.4 | cc:TODO |
+| 2.6 | Scaffold `sokr-vulkan`: crate, Cargo.toml, device/pipeline/memory stubs | `cargo build -p sokr-vulkan` passes; feature-gate GPU dependencies (ash, gpu-allocator) | — | cc:TODO |
+| 2.7 | Implement `capability_fn`: Vulkan device enumeration & compute queue check | Enumerate via `vkEnumeratePhysicalDevices`, detect compute queue; unit tests for capable/denied cases | 2.6 | cc:TODO |
+| 2.8 | Implement `dispatch_fn`: SPIR-V → VkShaderModule → VkComputePipeline → dispatch | Accept SPIR-V payload, create module/pipeline, `vkCmdDispatch` + fence submit; unit test with real SPIR-V | 2.6, 2.7 | cc:TODO |
+| 2.9 | Implement `completion_fn`: async fence polling with timeout_ns | `vkGetFenceStatus` / `vkWaitForFences` → Pending/Complete/Failed; unit tests for each state | 2.6, 2.8 | cc:TODO |
+| 2.10 | Multi-device support: register each physical device as separate substrate | Each GPU → unique `substrate_id`; unit test: 2 devices → 2 distinct substrate IDs | 2.7 | cc:TODO |
+| 2.11 | Memory management: staging → device-local → readback path via `gpu-allocator` | Data round-trip: upload → compute → readback; unit test with 1M element array | 2.8, 2.9 | cc:TODO |
+| 2.12 | Integration test: sokr-vulkan full lifecycle with sokr core | Register → capability → dispatch → completion → destroy; test on real GPU if available | 2.7, 2.8, 2.9, 2.10, 2.11 | cc:TODO |
+| 2.13 | Benchmark: CPU vs Vulkan baseline (1M array add, 512×512 matrix mult) | Record results in `benches/RESULTS.md`; latency comparison sokr-cpu vs sokr-vulkan | 2.12 | cc:TODO |
+| 2.14 | Measure SOKR dispatch overhead vs raw `ash` | Target: < 5% overhead; document results in `benches/OVERHEAD.md` | 2.13 | cc:TODO |
+
+### Notes for Phase 2
+
+**TDD approach**: 2.2–2.5 (spirv) and 2.7–2.12 (vulkan) are all `[tdd:required]`
+(real FFI, GPU state machine, contract validation).
+
+**Spec contract**: Phase 2 introduces async completion for the first time.
+See `docs/specs/phase-2-completion-model.md` (to be written before 2.7).
+
+**GPU CI**: Benchmarks (2.13–2.14) may skip in CI if no GPU available.
+Local validation required before merge.
+
 ## Backlog
 
 - Propose an additive `context: *mut c_void` vtable field to sokr core so the
   plugin can drop the static completion table and learn its own `substrate_id`
   (see `crates/sokr-cpu/ARCHITECTURE.md` §5). Upstream change on `sokr-rs/sokr`.
 
-See TODO.md for Phase 2+ (GPU, CUDA, Metal, etc.).
+See TODO.md for Phase 3+ (CUDA, Metal, Python, WebGPU, etc.).
 
 ## Archive
 
